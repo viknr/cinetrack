@@ -61,7 +61,23 @@ Run `npm test` to execute the Vitest suite. Run `npm test -- --reporter=verbose`
 
 ## Screenshots
 
-Screenshots of the dashboard, Discover, collection actions and responsive layouts will be included in the coursework evidence PDF. Add representative screenshots here when the evidence images have been captured.
+### Dashboard
+
+The dashboard displays a featured film, collection statistics and personal rating information.
+
+![CineTrack dashboard featuring Blade Runner 2049 and collection statistics](docs/screenshots/dashboard.png)
+
+### Discover
+
+Discover displays the local film and TV catalogue and provides a search field for finding titles.
+
+![Discover page showing film posters and catalogue search](docs/screenshots/discover.png)
+
+### Watchlist
+
+The watchlist shows an empty state for a new account and offers a link to explore films.
+
+![Empty watchlist with an Explore movies action](docs/screenshots/watchlist.png)
 
 ## Reflection
 
