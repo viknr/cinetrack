@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { HashRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { DiscoverPage } from './components/DiscoverPage'
 import { EmptyState } from './components/EmptyState'
@@ -15,9 +15,10 @@ import { NotFoundPage } from './pages/NotFoundPage'
 import { SignInPage } from './pages/SignInPage'
 import { SignUpPage } from './pages/SignUpPage'
 import { clearDemoSession, readDemoSession, registerAccount, signInWithCredentials, type DemoSession } from './services/demoAuth'
+import { readUserCollection } from './services/collectionStorage'
 import { fetchMovieCatalogue } from './services/movieData'
 import { fetchSeriesCatalogue } from './services/seriesData'
-import { getCollectionStorageKey, useMovieStore } from './stores/movieStore'
+import { useMovieStore } from './stores/movieStore'
 import type { Movie } from './types/movie'
 import type { CatalogueSeries } from './types/series'
 import './App.css'
@@ -46,6 +47,17 @@ function AppRoutes() {
   const [isMovieFormOpen, setIsMovieFormOpen] = useState(false)
   const [isRatingFlowOpen, setIsRatingFlowOpen] = useState(false)
   const [session, setSession] = useState<DemoSession | null>(readDemoSession)
+  const searchInput = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    function focusSearch(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        searchInput.current?.focus()
+      }
+    }
+    window.addEventListener('keydown', focusSearch)
+    return () => window.removeEventListener('keydown', focusSearch)
+  }, [])
   const location = useLocation()
   const navigate = useNavigate()
   const signedInUserId = session?.userId ?? null
@@ -118,32 +130,9 @@ function AppRoutes() {
     Promise.all([fetchMovieCatalogue(), fetchSeriesCatalogue()])
       .then(([catalogue, series]) => {
         if (cancelled) return
-        const userCollectionKey = getCollectionStorageKey(signedInUserId)
-        let savedMovies: Movie[] | null = null
-        try {
-          const userCollection = window.localStorage.getItem(userCollectionKey)
-          if (userCollection) {
-            const parsed: unknown = JSON.parse(userCollection)
-            if (Array.isArray(parsed) && parsed.every((item) => item && typeof item.id === 'number' && typeof item.title === 'string')) savedMovies = parsed as Movie[]
-          }
-
-          const legacyCollection = window.localStorage.getItem('cinetrack-movies')
-          if (legacyCollection) {
-            if (!savedMovies) {
-              const parsed: unknown = JSON.parse(legacyCollection)
-              if (Array.isArray(parsed) && parsed.every((item) => item && typeof item.id === 'number' && typeof item.title === 'string')) {
-                savedMovies = parsed as Movie[]
-                window.localStorage.setItem(userCollectionKey, JSON.stringify(savedMovies))
-              }
-            }
-            window.localStorage.removeItem('cinetrack-movies')
-          }
-        } catch {
-          window.localStorage.removeItem(userCollectionKey)
-        }
         setCatalogueMovies(catalogue)
         setCatalogueSeries(series)
-        setMovies(savedMovies ?? [])
+        setMovies(readUserCollection(signedInUserId))
       })
       .catch((error: unknown) => {
         if (!cancelled) setCatalogueError(error instanceof Error ? error.message : 'We could not load the movie catalogue.')
@@ -159,13 +148,6 @@ function AppRoutes() {
   function showNotice(message: string) {
     setNotice(message)
     window.setTimeout(() => setNotice(''), 2600)
-  }
-
-  function toggleSaved(id: number) {
-    const movie = movies.find((item) => item.id === id)
-    if (!movie) return
-    toggleWatched(id)
-    showNotice(movie.status === 'watchlist' ? `${movie.title} marked as watched` : `${movie.title} moved to your watchlist`)
   }
 
   function addCarouselMovie(movie: Movie) {
@@ -255,20 +237,19 @@ function AppRoutes() {
       <main className="main-content">
         <header className="topbar">
           <div className="breadcrumb"><span>My space</span><span className="crumb-divider">/</span><strong>{activePage}</strong></div>
-          <label className="search-box"><span aria-hidden="true">⌕</span><input value={activePage === 'Discover' ? discoverSearch : collectionSearch} onChange={(event) => activePage === 'Discover' ? setDiscoverSearch(event.target.value) : setCollectionSearch(event.target.value)} placeholder={activePage === 'Discover' ? 'Search catalogue...' : 'Search my movies...'} aria-label={activePage === 'Discover' ? 'Search catalogue movies' : 'Search my movies'} /><kbd>⌘ K</kbd></label>
-          <button className="notification-button" aria-label="Notifications">♧<i /></button>
+          <label className="search-box"><span aria-hidden="true">⌕</span><input ref={searchInput} value={activePage === 'Discover' ? discoverSearch : collectionSearch} onChange={(event) => activePage === 'Discover' ? setDiscoverSearch(event.target.value) : setCollectionSearch(event.target.value)} placeholder={activePage === 'Discover' ? 'Search catalogue...' : 'Search my movies...'} aria-label={activePage === 'Discover' ? 'Search catalogue movies' : 'Search my movies'} /><kbd>⌘ K</kbd></label>
         </header>
 
         <div className="page-content">
-          <section className="welcome-row"><div><p className="date-label">THURSDAY, NOVEMBER 5, 2026</p><h1>{activePage === 'Dashboard' ? <>Good evening, {firstName} <span>✦</span></> : activePage}</h1><p className="welcome-subtitle">{pageCopy[activePage]}</p></div>{!['Discover', 'Movie details', 'Series details', 'Page not found'].includes(activePage) && <button className="add-movie" disabled={isCurrentCollectionLoading} onClick={() => { setEditingMovie(null); setIsMovieFormOpen(true) }}><span>＋</span> Add a movie</button>}</section>
+          <section className="welcome-row"><div><p className="date-label">{new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()).toUpperCase()}</p><h1>{activePage === 'Dashboard' ? <>Good evening, {firstName} <span>✦</span></> : activePage}</h1><p className="welcome-subtitle">{pageCopy[activePage]}</p></div>{!['Discover', 'Movie details', 'Series details', 'Page not found'].includes(activePage) && <button className="add-movie" disabled={isCurrentCollectionLoading} onClick={() => { setEditingMovie(null); setIsMovieFormOpen(true) }}><span>＋</span> Add a movie</button>}</section>
 
           <Routes>
-            <Route path="/" element={<ProtectedRoute isAuthenticated={Boolean(session?.token)}>{isCurrentCollectionLoading ? <EmptyState role="status" icon="◌" title="Loading your collection…" /> : <DashboardPage movies={currentMovies} catalogue={catalogueMovies} visibleMovies={visibleMovies} firstName={firstName} averageRating={averageRating} ratingCount={ratedMovies.length} watchlistCount={watchlistCount} watchedCount={watchedCount} isLoading={false} error={catalogueError} onToggleWatched={toggleWatched} onToggleSaved={toggleSaved} onAddMovie={addCarouselMovie} onRetry={retryCatalogue} onEdit={editMovie} onDelete={deleteMovie} onOpenRating={() => setIsRatingFlowOpen(true)} />}</ProtectedRoute>} />
+            <Route path="/" element={<ProtectedRoute isAuthenticated={Boolean(session?.token)}>{isCurrentCollectionLoading ? <EmptyState role="status" icon="◌" title="Loading your collection…" /> : <DashboardPage movies={currentMovies} catalogue={catalogueMovies} visibleMovies={visibleMovies} firstName={firstName} averageRating={averageRating} ratingCount={ratedMovies.length} watchlistCount={watchlistCount} watchedCount={watchedCount} isLoading={false} error={catalogueError} onToggleWatched={toggleWatched} onAddMovie={addCarouselMovie} onRetry={retryCatalogue} onEdit={editMovie} onDelete={deleteMovie} onOpenRating={() => setIsRatingFlowOpen(true)} />}</ProtectedRoute>} />
             <Route path="/discover" element={<ProtectedRoute isAuthenticated={Boolean(session?.token)}>{isCurrentCollectionLoading ? <EmptyState role="status" icon="◌" title="Loading your collection…" /> : <DiscoverPage catalogue={catalogueMovies} series={catalogueSeries} query={discoverSearch} onQueryChange={setDiscoverSearch} />}</ProtectedRoute>} />
             <Route path="/discover/movies/:catalogueMovieId" element={<ProtectedRoute isAuthenticated={Boolean(session?.token)}><CatalogueMovieDetailsPage catalogue={catalogueMovies} collection={currentMovies} isLoading={isCurrentCollectionLoading} error={catalogueError} onAddMovie={addCatalogueMovie} /></ProtectedRoute>} />
             <Route path="/discover/series/:seriesId" element={<ProtectedRoute isAuthenticated={Boolean(session?.token)}><CatalogueSeriesDetailsPage catalogue={catalogueSeries} isLoading={isCurrentCollectionLoading} error={catalogueError} /></ProtectedRoute>} />
-            <Route path="/watchlist" element={<ProtectedRoute isAuthenticated={Boolean(session?.token)}><CollectionPage title="My watchlist" movies={visibleMovies.filter((movie) => movie.status === 'watchlist')} isLoading={isCurrentCollectionLoading} error={catalogueError} onToggleWatched={toggleWatched} onToggleSaved={toggleSaved} onRetry={retryCatalogue} onEdit={editMovie} onDelete={deleteMovie} /></ProtectedRoute>} />
-            <Route path="/watched" element={<ProtectedRoute isAuthenticated={Boolean(session?.token)}><CollectionPage title="Watched" movies={visibleMovies.filter((movie) => movie.status === 'watched')} isLoading={isCurrentCollectionLoading} error={catalogueError} onToggleWatched={toggleWatched} onToggleSaved={toggleSaved} onRetry={retryCatalogue} onEdit={editMovie} onDelete={deleteMovie} /></ProtectedRoute>} />
+            <Route path="/watchlist" element={<ProtectedRoute isAuthenticated={Boolean(session?.token)}><CollectionPage title="My watchlist" movies={visibleMovies.filter((movie) => movie.status === 'watchlist')} isLoading={isCurrentCollectionLoading} error={catalogueError} onToggleWatched={toggleWatched} onRetry={retryCatalogue} onEdit={editMovie} onDelete={deleteMovie} /></ProtectedRoute>} />
+            <Route path="/watched" element={<ProtectedRoute isAuthenticated={Boolean(session?.token)}><CollectionPage title="Watched" movies={visibleMovies.filter((movie) => movie.status === 'watched')} isLoading={isCurrentCollectionLoading} error={catalogueError} onToggleWatched={toggleWatched} onRetry={retryCatalogue} onEdit={editMovie} onDelete={deleteMovie} /></ProtectedRoute>} />
             <Route path="/movies/:movieId" element={<ProtectedRoute isAuthenticated={Boolean(session?.token)}><MovieDetailsPage movies={currentMovies} isLoading={isCurrentCollectionLoading} error={catalogueError} onToggleWatched={toggleWatched} /></ProtectedRoute>} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>

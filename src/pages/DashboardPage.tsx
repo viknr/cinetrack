@@ -19,7 +19,6 @@ type DashboardPageProps = {
   isLoading: boolean
   error: string
   onToggleWatched: (id: number) => void
-  onToggleSaved: (id: number) => void
   onAddMovie: (movie: Movie) => void
   onRetry: () => void
   onEdit: (movie: Movie) => void
@@ -54,7 +53,7 @@ function createFeaturedSlides(movies: Movie[], catalogue: Movie[]): FeatureSlide
   }]
 }
 
-export function DashboardPage({ movies, catalogue, visibleMovies, firstName, averageRating, ratingCount, watchlistCount, watchedCount, isLoading, error, onToggleWatched, onToggleSaved, onAddMovie, onRetry, onEdit, onDelete, onOpenRating }: DashboardPageProps) {
+export function DashboardPage({ movies, catalogue, visibleMovies, firstName, averageRating, ratingCount, watchlistCount, watchedCount, isLoading, error, onToggleWatched, onAddMovie, onRetry, onEdit, onDelete, onOpenRating }: DashboardPageProps) {
   const slides = createFeaturedSlides(movies, catalogue)
   const [activeIndex, setActiveIndex] = useState(0)
   const [isPaused, setIsPaused] = useState(false)
@@ -101,7 +100,7 @@ export function DashboardPage({ movies, catalogue, visibleMovies, firstName, ave
         <SectionHeading kicker="YOUR COLLECTION" title="Picked for you" action={<Link className="view-all" to="/watchlist">Open your watchlist <span>↗</span></Link>} />
         {isLoading ? <EmptyState role="status" icon="◌" title="Loading your movies…" />
           : error ? <EmptyState role="alert" title="Could not load your movies" description={error} action={<button className="retry-button" onClick={onRetry}>Try again</button>} />
-            : visibleMovies.length > 0 ? <div className="movie-grid">{visibleMovies.slice(0, 6).map((movie) => <MovieCard key={movie.id} movie={movie} onToggleWatched={onToggleWatched} onToggleSaved={onToggleSaved} onEdit={onEdit} onDelete={onDelete} />)}</div>
+            : visibleMovies.length > 0 ? <div className="movie-grid">{visibleMovies.slice(0, 6).map((movie) => <MovieCard key={movie.id} movie={movie} onToggleWatched={onToggleWatched} onEdit={onEdit} onDelete={onDelete} />)}</div>
               : <EmptyState icon="⌕" title="No films found" />}
       </section>
     </>
