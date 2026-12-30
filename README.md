@@ -1,57 +1,80 @@
 # CineTrack
 
-CineTrack is a React + TypeScript film and TV collection app built with Vite and React Router. Navigation uses hash-based URLs so routes work on GitHub Pages. Discover reads its local film and series catalogues from `public/data/movies.json` and `public/data/series.json`, without needing runtime API keys.
+CineTrack is a responsive film watchlist built with React, TypeScript and Vite. Users can discover films, manage a personal watchlist, mark films as watched and rate them. A separate TV catalogue provides season and episode guides. The app uses React Router for navigation and Zustand for shared collection state.
 
-## Run CineTrack
+## Setup and installation
+
+Install Node.js 22 and npm, then open a terminal in the project folder.
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-## Movie catalogue
-
-`public/data/movies.json` is the editable film catalogue. Add or remove a movie object to change the list; there is no fixed item limit. Entries include the title, year, genre, rating, runtime, poster, synopsis, director and cast. The app reads this file through `fetchMovieCatalogue()` in `src/services/movieData.ts`.
-
-`public/data/series.json` is the editable TV catalogue. Each series includes an overview, poster, cast and seasons; every season contains its episode titles, air dates and descriptions. Season lists are collapsed by default and can be opened on a series detail page. TVmaze data is licensed under CC BY-SA 4.0; the app links to each TVmaze series page and the licence.
-
-Film details and poster artwork are from TMDB. CineTrack credits TMDB and states that it is not endorsed or certified by TMDB. Movie and TV metadata are stored locally; the site does not call either data service at runtime or include a TMDB API key in the site bundle. Images remain hosted by TMDB and TVmaze.
-
-## Routes
-
-- `/#/` — Dashboard
-- `/#/discover` — Search the local film and TV catalogues
-- `/#/watchlist` — Movies to watch
-- `/#/watched` — Watched movies
-- `/#/movies/:movieId` — A movie's details
-- `/#/discover/movies/:catalogueMovieId` — Details for a movie in the local catalogue
-- `/#/discover/series/:seriesId` — Series details and expandable season-by-season episode descriptions
-- Any other path displays the not-found page.
-
-## Simulated sign-in
-
-The sign-in screen links to account creation. New accounts start with an empty personal collection and are saved in the current browser only, with a salted PBKDF2 password verifier rather than a plain-text password. No account information is sent to a server. Do not reuse a real password; this is not a secure online account service. The dashboard, Discover, watchlist, watched list and movie details use a protected-route check and send signed-out visitors to sign in. Use the profile control at the bottom of the sidebar to sign out. This front-end flow demonstrates the coursework's authentication and route protection concepts. The current release clears older CineTrack account and collection data from each browser the first time that browser loads it.
-
-Each account's movie collection is saved separately in this browser's local storage so CRUD changes survive a refresh without appearing in another signed-in account. New accounts begin with an empty collection and can add films from Discover.
-
-## State management
-
-The shared movie collection, active account, catalogue loading/error state, and collection actions live in the Zustand store at `src/stores/movieStore.ts`. Pages subscribe to the specific store values they need. Screen-only state, such as whether the add/edit dialog is open, stays in React component state. Movie changes are written to an account-specific local-storage key.
-
-Personal movie scores use a separate `userRating` field from the TMDB-provided rating. The dashboard calculates its average from movies the user has rated, and its rating flow saves scores from 1 to 10 in the same collection store.
-
-## Automated tests
-
-Run the test suite with:
+Open the local URL printed by Vite. Create a demo account with a password you do not use elsewhere. To stop the development server, press Control+C in the terminal.
 
 ```bash
-npm test
+npm run build   # Type-check and create the production build
+npm run preview # Preview the production build locally
+npm test        # Run the automated tests
 ```
 
-For watch mode while editing tests, run `npm run test:watch`. The suite uses Vitest, jsdom, React Testing Library and `user-event` to check behavior through the rendered interface. It currently has nine passing tests across five files, covering movie-form validation and saving, sign-up validation, protected-route access, personal rating progression, collection CRUD, and keeping account collections separate.
+## Deployment
 
-To show each test name in the terminal when capturing test evidence, run `npm test -- --reporter=verbose`.
+The deployed app is at [CineTrack on GitHub Pages](https://viknr.github.io/cinetrack/). The [source repository](https://github.com/viknr/cinetrack) contains a GitHub Actions workflow that builds and publishes the site from `main`. Vite uses `/cinetrack/` as the production base path. React Router's `HashRouter` keeps route navigation working on static hosting.
 
-## Reusable components
+## Features
 
-CineTrack shares UI through reusable components: `MovieCard` appears on the dashboard and collection pages; `ProtectedRoute` wraps the app's protected routes; `EmptyState` presents loading, error and empty states across pages; `SectionHeading` is used for dashboard and collection sections; `MoviePoster` provides consistent posters in cards, details, the dashboard feature and the rating flow; and `RatingStars` displays movie scores and collects personal ratings.
+- Dashboard with a featured film carousel and personal collection statistics.
+- Discover search for films and TV series, with posters and detail pages.
+- Film details with synopsis, director and cast, plus expandable TV seasons and episode descriptions.
+- Create, read, edit and delete collection entries, with confirmation before deletion.
+- Move films between watchlist and watched views and record personal ratings out of 10.
+- Simulated registration, sign-in, sign-out and protected routes.
+- Responsive layouts, labelled forms, keyboard controls and reusable components.
+
+## JSON data and routes
+
+`public/data/movies.json` contains ten film records. Each includes an ID, title, year, genre, rating, runtime, poster information, synopsis, director and cast. `fetchMovieCatalogue()` in `src/services/movieData.ts` loads the file with `fetch()`.
+
+`public/data/series.json` contains series records with cast, poster, overview and a nested list of seasons. Each season contains episodes with titles, dates, runtimes and descriptions. `src/services/seriesData.ts` loads the file. The catalogues are local static assets, so browsing does not require an API key. Poster images are hosted by the original providers.
+
+Film information and artwork are credited to [TMDB](https://www.themoviedb.org/). Series and episode information is credited to [TVmaze](https://www.tvmaze.com/) under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+Routes include the dashboard (`/#/`), Discover (`/#/discover`), watchlist (`/#/watchlist`), watched films (`/#/watched`), film details (`/#/movies/:movieId`), catalogue film details (`/#/discover/movies/:catalogueMovieId`) and series guides (`/#/discover/series/:seriesId`). Unknown routes show a not-found page.
+
+## Authentication and security
+
+Authentication is a coursework simulation. Accounts and collections are stored in the current browser's local storage. Passwords are converted to salted PBKDF2 verifiers before storage. A generated demo token is stored with the session in local storage and used to gate routes. Signing out removes the session.
+
+Local storage is readable by JavaScript running on the same origin. An XSS vulnerability could expose the token and stored account data. A person with access to browser storage can also modify the session, so route protection provides no server-side security. A production service would need server-side authentication and authorization, secure session handling and protection against XSS. Do not enter real credentials into the demo.
+
+## State and reusable components
+
+The Zustand store in `src/stores/movieStore.ts` manages the active account, collection, loading and error state, and collection actions. Each account's collection is saved under a separate local-storage key. React `useState` handles temporary UI state such as open forms and search text. Personal ratings are stored separately from catalogue ratings.
+
+`MovieCard`, `MoviePoster`, `RatingStars`, `EmptyState`, `SectionHeading` and `ProtectedRoute` share presentation or behaviour across the app. Typed props describe the data and callbacks each component expects.
+
+## Automated testing
+
+Run `npm test` to execute the Vitest suite. Run `npm test -- --reporter=verbose` to display individual test names, or `npm run test:watch` while developing. The suite uses React Testing Library and covers form validation, sign-up, protected routes, ratings, collection operations and account separation. Test configuration is in `vitest.config.ts` and setup is in `src/test/setup.ts`.
+
+## Screenshots
+
+Screenshots of the dashboard, Discover, collection actions and responsive layouts will be included in the coursework evidence PDF. Add representative screenshots here when the evidence images have been captured.
+
+## Reflection
+
+I built CineTrack to explore how a small React application can bring together routing, forms, shared state and data loading. A film watchlist gave me a clear set of actions to implement. Users can discover a title, save it, mark it as watched and give it a personal rating. I also included a TV guide so viewers can browse seasons and episode descriptions.
+
+One challenge was keeping the catalogue separate from each account's collection. When search state was shared between pages, a collection could show fewer items than the dashboard count suggested. Separating Discover search from collection search made the behaviour easier to follow. I used Zustand for the collection and React state for temporary controls such as forms and search inputs.
+
+Another challenge was deploying to static hosting. The application reads JSON files through fetch and uses hash routes so links continue to work on GitHub Pages. I moved film metadata into the local catalogue to avoid putting a TMDB API key in the browser bundle. Poster images still come from external image hosts.
+
+The episode guide also showed me how nested data can be presented without overwhelming the page. I used expandable season sections so someone can choose a season and read its episode descriptions. Keeping the series data in a separate JSON file made the film catalogue easier to maintain.
+
+The sign-in flow helped me understand the limits of client-side authentication. A token in local storage can be read by injected JavaScript, and browser data can be changed by the user. The demo therefore uses simulated sessions and warns against entering real credentials. With more time, I would explore a secure server-backed session and improve accessibility through more keyboard and screen-reader testing.
+
+## AI use declaration
+
+ChatGPT and Codex were used throughout development to help design and implement React components, styling, routing, authentication simulation, state management, tests, deployment configuration and catalogue integration, and to review the coursework requirements and draft documentation. AI influenced a substantial proportion of the code and documentation. The submitted work must be reviewed and understood by the student, including the decisions and limitations described above.
