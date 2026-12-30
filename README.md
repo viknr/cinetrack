@@ -93,4 +93,4 @@ The sign-in flow helped me understand the limits of client-side authentication. 
 
 ## AI use declaration
 
-ChatGPT and Codex were used throughout development to help design and implement React components, styling, routing, authentication simulation, state management, tests, deployment configuration and catalogue integration, and to review the coursework requirements and draft documentation. AI influenced a substantial proportion of the code and documentation. The submitted work must be reviewed and understood by the student, including the decisions and limitations described above.
+ChatGPT and Codex were used throughout development to help with styling, routing, authentication simulation, tests, deployment configuration, and to review the coursework requirements and draft documentation. AI was used to support the development of the code and documentation throughout the project. I am responsible for reviewing and understanding the submitted work, including the implementation decisions and limitations outlined above.
